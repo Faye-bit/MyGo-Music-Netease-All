@@ -8,7 +8,9 @@ const EAPI = "https://interfacepc.music.163.com";
 // Protocol key shared by the upstream client, not a user's credential.
 const EAPI_KEY = "e82ckenh8dichen8";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
-const STREAM_UA = "netease-all/0.3.2 (MyGo Music)";
+const VERSION = "0.4.0";
+const STREAM_UA = `netease-all/${VERSION} (MyGo Music)`;
+const REPOSITORY = "Faye-bit/MyGo-Music-Netease-All";
 const EAPI_UA = "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)";
 const PAGE_SIZE = 30;
 const PLAYLIST_LIMIT = 1000;
@@ -1087,6 +1089,7 @@ async function syncPage() {
         { title: "刷新云端列表", page: `sync-refresh:${epoch}:${Date.now()}`, subtitle: "重新读取自建、收藏和喜欢列表" },
         { title: "刷新首页推荐", page: `home-refresh:${epoch}:${Date.now()}`, subtitle: "重新获取日推与推荐歌单，不修改云端内容" },
         { title: "播放诊断", page: "diagnostics", subtitle: "仅包含最近取流的脱敏摘要" },
+        { title: "检查更新", page: `updates:${Date.now()}`, subtitle: `网易云音乐 All ${VERSION}` },
         { title: "取消扫码登录", page: `cancel-sign-in:${epoch}:${Date.now()}`, subtitle: "停止尚未完成的登录，不退出当前账号" },
       ] },
       { title: "我喜欢的音乐（前 30 首；完整列表在侧栏）", tracks: first.map(toTrack) },
@@ -1100,7 +1103,75 @@ async function home() {
   return personalizedHome();
 }
 
+// The host owns installation and origin checks. Keep GitHub traffic separate
+// from NetEase requests and never follow a URL supplied by a release.
+const releasePage = `https://github.com/${REPOSITORY}/releases/latest`;
+let updateSequence = 0;
+let updateCheck;
+
+function updatePage(title, message, zip = "") {
+  // MyGo caches browse pages by ID, including the result of a button click.
+  const id = `${Date.now()}-${++updateSequence}`;
+  const links = [{ title: "重新检查", page: `updates:${id}` }];
+  if (zip) links.push({ title: "下载新版 ZIP", subtitle: "本机安装版使用", page: `update-zip:${zip}:${id}` });
+  links.push({ title: "查看发布说明", subtitle: "在浏览器打开 GitHub", page: `update-release:${id}` });
+  return {
+    title, subtitle: `网易云音乐 All · 当前版本 ${VERSION}`,
+    description: [message,
+      "GitHub 安装版：设置 → 插件 → 网易云音乐 All → ⋯ → 检查更新，点击「更新到…」。",
+      "本机安装版：下载 ZIP 后，在设置 → 插件 → + → 从 Zip 文件中选择安装包。",
+    ].join("\n"),
+    sections: [{ links }],
+  };
+}
+
+async function checkRelease() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const result = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": STREAM_UA },
+      redirect: "error", signal: controller.signal,
+    });
+    if (!result.ok) {
+      const reason = [403, 429].includes(result.status) ? "GitHub 限制了访问，请稍后重试。" :
+        `无法获取 GitHub 发布信息（HTTP ${result.status}）。`;
+      return updatePage("检查更新失败", reason);
+    }
+    const release = await result.json();
+    const match = /^v(\d{1,9}\.\d{1,9}\.\d{1,9})$/.exec(release?.tag_name);
+    if (!match || release.draft !== false || release.prerelease !== false) {
+      return updatePage("无法确认最新版本", "未取得有效的正式版信息，请查看发布说明。");
+    }
+    const version = match[1];
+    const current = VERSION.split(".").map(Number);
+    const delta = version.split(".").map((n, i) => Number(n) - current[i]).find(n => n !== 0);
+    if (!delta) return updatePage("已是最新版本", `最新正式版 ${version}。`);
+    if (delta < 0) return updatePage("当前版本较新", `GitHub 最新正式版为 ${version}，无需降级。`);
+    const hasZip = release.assets?.some(a => a.name === `netease-all-${version}.zip` && a.state === "uploaded" && a.size > 0);
+    return updatePage(`发现新版本 ${version}`, hasZip ? "可通过 MyGo 更新，新增权限需确认。" : "请查看发布说明获取安装方式。", hasZip ? version : "");
+  } catch {
+    return updatePage("检查更新失败", controller.signal.aborted ? "检查超时，请稍后重试。" : "无法读取 GitHub 发布信息，请检查网络后重试。");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function browse({ page }) {
+  if (page === "updates" || page.startsWith("updates:")) {
+    if (!updateCheck) updateCheck = checkRelease().finally(() => { updateCheck = null; });
+    return updateCheck;
+  }
+  const zip = /^update-zip:(\d{1,9}\.\d{1,9}\.\d{1,9}):[\d-]+$/.exec(page);
+  if (zip || page.startsWith("update-release:")) {
+    const url = zip ? `https://github.com/${REPOSITORY}/releases/download/v${zip[1]}/netease-all-${zip[1]}.zip` : releasePage;
+    try {
+      await host.openURL(url);
+      return updatePage("已打开浏览器", zip ? "请在浏览器中确认下载，下载完成后从本机安装。" : "请在浏览器中查看最新正式版。");
+    } catch {
+      return updatePage("未能打开浏览器", `请访问 ${releasePage}`);
+    }
+  }
   if (page === "home-refresh" || page.startsWith("home-refresh:")) {
     refreshHome();
     const result = await home();

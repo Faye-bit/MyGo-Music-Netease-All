@@ -16,6 +16,7 @@ export async function setup(handler, {initial=signed, timeout=false}={}) {
   const host={
     dir:"/mock/MyGo Music/网易云 All",
     storage:{get:k=>{if(!initialized) throw Error('host called during module initialization'); return structuredClone(storage.get(k));},set:(k,v)=>storage.set(k,structuredClone(v)),remove:k=>storage.delete(k)},
+    openURL:url=>prompts.push(url),
     signInPrompt:p=>prompts.push(structuredClone(p)),
     crypto:{md5:s=>createHash('md5').update(s).digest('hex'),aesEcbEncrypt:(key,s)=>{const c=createCipheriv('aes-128-ecb',key,null);return Buffer.concat([c.update(s),c.final()]).toString('hex');}},
   };
@@ -29,7 +30,7 @@ export async function setup(handler, {initial=signed, timeout=false}={}) {
         const plain=Buffer.concat([decipher.update(Buffer.from(new URLSearchParams(init.body).get('params'),'hex')),decipher.final()]).toString();
         const [logical,json]=plain.split('-36cd479b6b5-');path=logical;params=JSON.parse(json);
       } else if(init.body) params=Object.fromEntries(new URLSearchParams(init.body));
-      const call={path,params,init};calls.push(call);
+      const call={path,params,init,address};calls.push(call);
       const result=await handler(call,{storage,prompts,calls});
       return result;
     },

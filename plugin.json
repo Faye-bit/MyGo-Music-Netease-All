@@ -1,14 +1,15 @@
 {
   "id": "netease-all",
   "name": "网易云音乐 All",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "minAppVersion": "0.1.22",
   "main": "plugin/index.js",
   "playback": "stream",
   "permissions": {
     "network": [
       "music.163.com",
-      "interfacepc.music.163.com"
+      "interfacepc.music.163.com",
+      "api.github.com"
     ]
   },
   "navigation": [
@@ -33,6 +34,11 @@
     {
       "title": "我的播客",
       "builtin": "shows"
+    },
+    {
+      "title": "插件更新",
+      "page": "updates",
+      "icon": "star"
     }
   ]
 }

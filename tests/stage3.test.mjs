@@ -13,7 +13,7 @@ for (const [quality,level,type,actual] of [
 ]) test(`maps ${quality} to ${level}, retaining actual metadata`,async()=>{
   const s=await setup(()=>reply({type,level}));
   const result=await s.plugin.stream({id:'1',quality});
-  assert.equal(s.calls[0].init.headers['User-Agent'],'netease-all/0.3.2 (MyGo Music)');
+  assert.equal(s.calls[0].init.headers['User-Agent'],'netease-all/0.4.0 (MyGo Music)');
   assert.equal(s.calls[0].params.level,level);
   assert.equal(s.calls[0].params.encodeType,type==='flac'?'flac':'mp3');
   assert.equal(result.quality,actual);
