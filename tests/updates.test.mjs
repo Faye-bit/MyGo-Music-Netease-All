@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {setup, response, deferred} from './helpers.mjs';
+import {setup, response, deferred, basic} from './helpers.mjs';
 
 const manifest=JSON.parse(readFileSync('plugin/plugin.json'));
 const repo='Faye-bit/MyGo-Music-Netease-All';
@@ -9,8 +9,24 @@ const release=(tag_name,extra={})=>response({tag_name,draft:false,prerelease:fal
 const check=s=>s.plugin.browse({page:'updates'});
 const links=page=>page.sections[0].links;
 
-test('updates are accessible signed out and never include NetEase headers',async()=>{
-  assert(manifest.navigation.some(n=>n.page==='updates'));
+test('update check stays in account actions and out of both sidebars',async()=>{
+  for(const config of [manifest,JSON.parse(readFileSync('plugin.json'))]){
+    assert(!config.navigation.some(n=>n.page==='updates'||n.title==='插件更新'));
+  }
+  const s=await setup(call=>{
+    if(call.path==='/api/user/playlist')return response({code:200,playlist:[],more:false});
+    if(call.path==='/api/song/like/get')return response({code:200,ids:[]});
+    if(call.path==='/repos/'+repo+'/releases/latest')return release('v'+manifest.version);
+    return basic(call);
+  });
+  const account=await s.plugin.browse({page:'sync'});
+  const actions=account.sections.find(section=>section.title==='常用操作').links;
+  const entries=actions.filter(link=>link.title==='检查更新');
+  assert.equal(entries.length,1);
+  assert.match((await s.plugin.browse({page:entries[0].page})).title,/已是最新/);
+});
+
+test('update requests never include NetEase headers',async()=>{
   assert(manifest.permissions.network.includes('api.github.com'));
   for(const options of [{initial:null},{}]){
     const s=await setup(()=>release('v'+manifest.version),options);

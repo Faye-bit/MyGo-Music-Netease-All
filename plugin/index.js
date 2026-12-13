@@ -8,7 +8,7 @@ const EAPI = "https://interfacepc.music.163.com";
 // Protocol key shared by the upstream client, not a user's credential.
 const EAPI_KEY = "e82ckenh8dichen8";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
-const VERSION = "0.4.0";
+const VERSION = "0.4.1";
 const STREAM_UA = `netease-all/${VERSION} (MyGo Music)`;
 const REPOSITORY = "Faye-bit/MyGo-Music-Netease-All";
 const EAPI_UA = "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)";
