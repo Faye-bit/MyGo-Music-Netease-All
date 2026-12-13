@@ -4,11 +4,11 @@
 
 为 MyGo Music 带来独立网易云登录、个性化首页与音乐播放。
 
-![Version](https://img.shields.io/badge/version-0.3.1-E5484D?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.3.2-E5484D?style=flat-square)
 ![MyGo Music](https://img.shields.io/badge/MyGo_Music-0.1.22%2B-555?style=flat-square)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square)](LICENSE)
 
-[下载安装包](netease-all-0.3.1.zip) · [使用说明](plugin/README.md) · [开发计划](docs/开发Plan.md)
+[下载安装包](netease-all-0.3.2.zip) · [使用说明](plugin/README.md) · [开发计划](docs/开发Plan.md)
 
 </div>
 
@@ -37,7 +37,7 @@ Faye-bit/MyGo-Music-Netease-All
 
 **从本机安装**
 
-下载 [0.3.1 安装包](netease-all-0.3.1.zip)，在「设置 → 插件 → + → 从 Zip 文件」选择该文件。可用 [SHA-256](netease-all-0.3.1.zip.sha256) 核验。
+下载 [0.3.2 安装包](netease-all-0.3.2.zip)，在「设置 → 插件 → + → 从 Zip 文件」选择该文件。可用 [SHA-256](netease-all-0.3.2.zip.sha256) 核验。
 
 安装后选择「网易云音乐 All」，从底部账号入口扫码登录。建议保留并停用旧插件作为回退；新插件使用独立 ID `netease-all`，需要重新登录，不自动迁移旧会话与播放队列。
 

@@ -8,6 +8,7 @@ const EAPI = "https://interfacepc.music.163.com";
 // Protocol key shared by the upstream client, not a user's credential.
 const EAPI_KEY = "e82ckenh8dichen8";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+const STREAM_UA = "netease-all/0.3.2 (MyGo Music)";
 const EAPI_UA = "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)";
 const PAGE_SIZE = 30;
 const PLAYLIST_LIMIT = 1000;
@@ -177,7 +178,7 @@ async function request(path, params = {}, options = {}) {
     init.method = "POST";
     init.body = `params=${encrypted.toUpperCase()}`;
     headers["Content-Type"] = "application/x-www-form-urlencoded";
-    headers["User-Agent"] = EAPI_UA;
+    headers["User-Agent"] = path === "/api/song/enhance/player/url/v1" ? STREAM_UA : EAPI_UA;
     headers.Cookie = Object.keys(header).map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(header[key])}`).join("; ");
   } else {
     url = SITE + path;
